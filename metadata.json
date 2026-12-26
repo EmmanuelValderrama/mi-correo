@@ -1,0 +1,6 @@
+{
+  "name": "Mi Correo",
+  "description": "Cliente personal de Gmail para hasta dos cuentas con bandeja unificada, bloqueo de remitentes mediante filtros reales y lectura segura en el navegador.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
