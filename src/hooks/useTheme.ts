@@ -27,7 +27,7 @@ export function useTheme() {
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#0B1120' : '#F7F8FA');
+      meta.setAttribute('content', theme === 'dark' ? '#36453b' : '#f5f9e9');
     }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, theme);

@@ -228,10 +228,10 @@ export function buildSafeEmailSrcDoc(options: {
     ? "default-src 'none'; img-src https: http: data: blob:; style-src 'unsafe-inline'; font-src 'none'; script-src 'none'; form-action 'none'; base-uri 'none';"
     : "default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; font-src 'none'; script-src 'none'; form-action 'none'; base-uri 'none';";
 
-  const bg = isDark ? '#111827' : '#ffffff';
-  const fg = isDark ? '#e2e8f0' : '#1e293b';
-  const linkColor = isDark ? '#60a5fa' : '#1d4ed8';
-  const borderColor = isDark ? '#334155' : '#cbd5e1';
+  const bg = isDark ? '#515751' : '#fafcf2';
+  const fg = isDark ? '#f5f9e9' : '#36453b';
+  const linkColor = isDark ? '#d5d5be' : '#596869';
+  const borderColor = isDark ? '#78847c' : '#c2c1a5';
 
   const srcDoc = `<!doctype html>
 <html lang="es">

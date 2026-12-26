@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Archive,
   ArrowLeft,
   Ban,
@@ -12,7 +13,6 @@ import {
   RotateCcw,
   ShieldCheck,
   Trash2,
-  AlertCircle,
 } from 'lucide-react';
 import type { MailAttachment, MailDetail } from '../providers';
 import { buildSafeEmailSrcDoc } from '../utils/emailSanitizer';
@@ -96,20 +96,20 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
 
   if (isLoading) {
     return (
-      <section className="flex h-full min-h-0 flex-1 flex-col bg-white p-6 dark:bg-slate-900">
+      <section className="flex h-full min-h-0 flex-1 flex-col bg-[var(--bg-surface)] p-6">
         <div className="space-y-4 animate-pulse">
-          <div className="h-6 w-2/3 rounded bg-slate-200 dark:bg-slate-800" />
+          <div className="h-6 w-2/3 rounded bg-[var(--bg-surface-muted)]" />
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-slate-200 dark:bg-slate-800" />
+            <div className="h-10 w-10 rounded-full bg-[var(--bg-surface-muted)]" />
             <div className="space-y-2">
-              <div className="h-3.5 w-44 rounded bg-slate-200 dark:bg-slate-800" />
-              <div className="h-3 w-64 rounded bg-slate-100 dark:bg-slate-800/70" />
+              <div className="h-3.5 w-44 rounded bg-[var(--bg-surface-muted)]" />
+              <div className="h-3 w-64 rounded bg-[var(--bg-hover)]" />
             </div>
           </div>
           <div className="mt-8 space-y-2.5">
-            <div className="h-3.5 w-full rounded bg-slate-100 dark:bg-slate-800/60" />
-            <div className="h-3.5 w-11/12 rounded bg-slate-100 dark:bg-slate-800/60" />
-            <div className="h-3.5 w-4/5 rounded bg-slate-100 dark:bg-slate-800/60" />
+            <div className="h-3.5 w-full rounded bg-[var(--bg-hover)]" />
+            <div className="h-3.5 w-11/12 rounded bg-[var(--bg-hover)]" />
+            <div className="h-3.5 w-4/5 rounded bg-[var(--bg-hover)]" />
           </div>
         </div>
       </section>
@@ -118,16 +118,16 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
 
   if (error) {
     return (
-      <section className="flex h-full min-h-0 flex-1 flex-col items-center justify-center bg-white p-8 text-center dark:bg-slate-900">
-        <AlertCircle className="h-9 w-9 text-red-500" />
-        <p className="mt-3 text-sm font-medium text-slate-900 dark:text-slate-100">
+      <section className="flex h-full min-h-0 flex-1 flex-col items-center justify-center bg-[var(--bg-surface)] p-8 text-center">
+        <AlertCircle className="h-9 w-9 text-[#8f3a32] dark:text-[#e19e96]" />
+        <p className="mt-3 text-sm font-medium text-[var(--text-primary)]">
           No se pudo abrir este correo
         </p>
-        <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">{error}</p>
+        <p className="mt-1 max-w-sm text-xs text-[var(--text-secondary)]">{error}</p>
         <button
           type="button"
           onClick={onBackMobile}
-          className="mt-4 min-h-[40px] rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 lg:hidden dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="mt-4 min-h-[40px] rounded-lg border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] lg:hidden"
         >
           Volver a la lista
         </button>
@@ -137,12 +137,12 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
 
   if (!message || !sanitized) {
     return (
-      <section className="hidden h-full min-h-0 flex-1 flex-col items-center justify-center bg-[#F7F8FA] p-10 text-center lg:flex dark:bg-[#0B1120]">
-        <Mail className="h-10 w-10 text-slate-300 dark:text-slate-700" />
-        <h3 className="mt-4 font-display text-base font-semibold text-slate-800 dark:text-slate-200">
+      <section className="hidden h-full min-h-0 flex-1 flex-col items-center justify-center bg-[var(--bg-canvas)] p-10 text-center lg:flex">
+        <Mail className="h-10 w-10 text-[var(--text-muted)]" />
+        <h3 className="mt-4 font-display text-base font-semibold text-[var(--text-primary)]">
           Selecciona un correo para leerlo
         </h3>
-        <p className="mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-1 max-w-sm text-sm text-[var(--text-secondary)]">
           Los mensajes HTML se sanean con DOMPurify dentro de un contenedor aislado sin scripts y con imágenes remotas bloqueadas por defecto.
         </p>
       </section>
@@ -154,15 +154,15 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
   const canBlockSender = Boolean(senderEmail && senderEmail.includes('@'));
 
   return (
-    <section className="flex h-full min-h-0 flex-1 flex-col bg-white dark:bg-slate-900">
+    <section className="flex h-full min-h-0 flex-1 flex-col bg-[var(--bg-surface)]">
       {/* Toolbar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2.5 sm:px-5 dark:border-slate-800">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-2.5 sm:px-5">
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={onBackMobile}
             aria-label="Volver a la lista"
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] lg:hidden"
           >
             <ArrowLeft className="h-4 w-4" />
           </button>
@@ -171,7 +171,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
             type="button"
             onClick={() => onReply(message)}
             disabled={actionBusy}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50 whitespace-nowrap dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 whitespace-nowrap"
           >
             <Reply className="h-4 w-4 shrink-0" />
             <span>Responder</span>
@@ -183,7 +183,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
               onClick={() => onArchive(message)}
               disabled={actionBusy}
               title="Archivar"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50 whitespace-nowrap dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 whitespace-nowrap"
             >
               <Archive className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Archivar</span>
@@ -195,7 +195,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
             onClick={() => onToggleRead(message)}
             disabled={actionBusy}
             title={message.isUnread ? 'Marcar como leído' : 'Marcar como no leído'}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50 whitespace-nowrap dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 whitespace-nowrap"
           >
             {message.isUnread ? (
               <MailOpen className="h-4 w-4 shrink-0" />
@@ -212,7 +212,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
               type="button"
               onClick={() => onRestore(message)}
               disabled={actionBusy}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50 whitespace-nowrap dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 whitespace-nowrap"
             >
               <RotateCcw className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Restaurar</span>
@@ -223,7 +223,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
               onClick={() => onRequestTrash(message)}
               disabled={actionBusy}
               title="Mover a papelera"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 whitespace-nowrap dark:text-slate-200 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[#8f3a32]/10 hover:text-[#7e2f28] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 whitespace-nowrap dark:hover:bg-[#c97c74]/15 dark:hover:text-[#f3c0ba]"
             >
               <Trash2 className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Papelera</span>
@@ -236,7 +236,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
             type="button"
             onClick={() => onRequestBlock(message)}
             disabled={actionBusy}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50 whitespace-nowrap dark:border-red-900/70 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/40"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#a1554d]/50 bg-transparent px-3 py-2 text-sm font-medium text-[#7e2f28] transition-colors hover:bg-[#8f3a32]/10 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] disabled:opacity-50 whitespace-nowrap dark:border-[#c97c74]/55 dark:text-[#f3c0ba] dark:hover:bg-[#c97c74]/15"
           >
             <Ban className="h-4 w-4 shrink-0" />
             <span>Bloquear remitente</span>
@@ -245,18 +245,18 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
       </div>
 
       {/* Subject & Metadata */}
-      <div className="shrink-0 border-b border-slate-200 px-4 py-4 sm:px-6 dark:border-slate-800">
-        <h2 className="font-display text-lg font-semibold leading-snug text-slate-900 sm:text-xl dark:text-slate-50">
+      <div className="shrink-0 border-b border-[var(--border-subtle)] px-4 py-4 sm:px-6">
+        <h2 className="font-display text-lg font-semibold leading-snug text-[var(--text-primary)] sm:text-xl">
           {message.subject}
         </h2>
 
         <div className="mt-3 flex items-start gap-3">
           <div
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
-              isAccountTwo
-                ? 'bg-teal-100 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300'
-                : 'bg-blue-100 text-blue-800 dark:bg-blue-950/70 dark:text-blue-300'
-            }`}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] text-xs font-semibold"
+            style={{
+              backgroundColor: isAccountTwo ? 'var(--account-2-avatar-bg)' : 'var(--account-1-avatar-bg)',
+              color: isAccountTwo ? 'var(--account-2-fg)' : 'var(--account-1-fg)',
+            }}
             aria-hidden="true"
           >
             {getInitials(message.from.name || message.from.email)}
@@ -265,21 +265,21 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <div className="min-w-0 text-sm">
-                <span className="font-semibold text-slate-900 dark:text-slate-100">
+                <span className="font-semibold text-[var(--text-primary)]">
                   {message.from.name}
                 </span>
                 {message.from.email && message.from.email !== message.from.name && (
-                  <span className="ml-1.5 font-mono text-xs text-slate-500 dark:text-slate-400">
+                  <span className="ml-1.5 font-mono text-xs text-[var(--text-secondary)]">
                     &lt;{message.from.email}&gt;
                   </span>
                 )}
               </div>
-              <span className="font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400">
+              <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                 {formatFullMailDate(message.dateMs)}
               </span>
             </div>
 
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-[var(--text-secondary)]">
               <span>Para: {message.to || '—'}</span>
               {message.cc && (
                 <>
@@ -289,11 +289,10 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
               )}
               <span aria-hidden="true">·</span>
               <span
-                className={
-                  isAccountTwo
-                    ? 'font-medium text-teal-700 dark:text-teal-400'
-                    : 'font-medium text-blue-700 dark:text-blue-400'
-                }
+                className="font-medium"
+                style={{
+                  color: isAccountTwo ? 'var(--account-2-fg)' : 'var(--account-1-fg)',
+                }}
               >
                 Cuenta {message.accountSlotId}: {message.accountEmail}
               </span>
@@ -303,8 +302,8 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
 
         {/* Attachments */}
         {message.attachments.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)]">
               <Paperclip className="h-3.5 w-3.5" />
               Adjuntos ({message.attachments.length}):
             </span>
@@ -313,11 +312,11 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
                 key={att.attachmentId}
                 type="button"
                 onClick={() => onDownloadAttachment(message, att)}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]"
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 <span className="max-w-[180px] truncate">{att.filename}</span>
-                <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
                   {formatBytes(att.size)}
                 </span>
               </button>
@@ -327,11 +326,11 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
       </div>
 
       {/* Security & Remote Image Privacy Banner */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-2 text-xs sm:px-6 dark:border-slate-800 dark:bg-slate-950/60">
-        <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] px-4 py-2 text-xs sm:px-6">
+        <div className="flex items-center gap-2 text-[var(--text-secondary)]">
           {sanitized.blockedRemoteResources > 0 && !allowRemoteImages ? (
             <>
-              <ImageIcon className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <ImageIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-primary)]" />
               <span>
                 {sanitized.blockedRemoteResources}{' '}
                 {sanitized.blockedRemoteResources === 1
@@ -341,7 +340,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
             </>
           ) : (
             <>
-              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
               <span>
                 {allowRemoteImages
                   ? 'Imágenes remotas permitidas para este correo · Scripts bloqueados'
@@ -356,7 +355,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
             <button
               type="button"
               onClick={handleTogglePlainText}
-              className="font-medium text-slate-600 underline-offset-2 hover:text-slate-900 hover:underline dark:text-slate-300 dark:hover:text-slate-100"
+              className="font-medium text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
             >
               {preferPlainText ? 'Ver HTML seguro' : 'Ver texto plano'}
             </button>
@@ -365,7 +364,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
             <button
               type="button"
               onClick={handleAllowImages}
-              className="font-semibold text-blue-700 underline-offset-2 hover:underline dark:text-blue-400"
+              className="font-semibold text-[var(--accent-strong)] underline-offset-2 hover:underline"
             >
               Mostrar imágenes
             </button>
@@ -374,7 +373,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
             <button
               type="button"
               onClick={handleHideImages}
-              className="font-medium text-slate-600 underline-offset-2 hover:underline dark:text-slate-300"
+              className="font-medium text-[var(--text-secondary)] underline-offset-2 hover:text-[var(--text-primary)] hover:underline"
             >
               Ocultar imágenes
             </button>
@@ -383,7 +382,7 @@ export const EmailReaderPane: React.FC<EmailReaderPaneProps> = ({
       </div>
 
       {/* Sandboxed iframe without allow-scripts or allow-same-origin */}
-      <div className="min-h-0 flex-1 bg-white dark:bg-slate-900">
+      <div className="min-h-0 flex-1 bg-[var(--bg-surface)]">
         <iframe
           key={`${messageKey}:${allowRemoteImages ? 'img1' : 'img0'}:${preferPlainText ? 'txt' : 'html'}:${isDark ? 'd' : 'l'}`}
           title={`Contenido del correo: ${message.subject}`}

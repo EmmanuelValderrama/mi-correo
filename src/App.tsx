@@ -24,7 +24,7 @@ import {
 import { BlockedSendersView } from './components/BlockedSendersView';
 import { ComposerModal, type ComposerInitialState } from './components/ComposerModal';
 import { ConfirmDialog } from './components/ConfirmDialog';
-import { EmailListPane, type ScopeView } from './components/EmailListPane';
+import { EmailListPane, getMessageKey, type ScopeView } from './components/EmailListPane';
 import { EmailReaderPane } from './components/EmailReaderPane';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
@@ -34,6 +34,7 @@ import {
   getMailProvider,
   type AccountSlotId,
   type BlockedSenderRule,
+  type BulkMailAction,
   type MailAccount,
   type MailAttachment,
   type MailAuthError,
@@ -94,6 +95,13 @@ export default function App() {
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
+
+  // Multi-selection state (keys formatted as `${accountSlotId}:${id}`)
+  const [checkedKeys, setCheckedKeys] = useState<Set<string>>(() => new Set());
+  const lastAnchorKeyRef = useRef<string | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const [pendingBulkTrash, setPendingBulkTrash] = useState<MailSummary[] | null>(null);
 
   // Blocked filters state
   const [blockedRules, setBlockedRules] = useState<BlockedSenderRule[]>([]);
@@ -268,6 +276,9 @@ export default function App() {
       setMessages([]);
       setSelectedMessage(null);
       setSelectedKey(null);
+      setCheckedKeys(new Set());
+      lastAnchorKeyRef.current = null;
+      setBulkError(null);
       setBlockedRules([]);
       return;
     }
@@ -278,6 +289,14 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [connectedSignature, scopeView, folder, searchQuery, activeSection]);
+
+  // Clear selection whenever mailbox scope, folder, or search query changes.
+  useEffect(() => {
+    setCheckedKeys(new Set());
+    lastAnchorKeyRef.current = null;
+    setBulkError(null);
+    setPendingBulkTrash(null);
+  }, [scopeView, folder, searchQuery]);
 
   const handleConnectAccount = async (slotId: AccountSlotId) => {
     setAuthError(null);
@@ -333,6 +352,13 @@ export default function App() {
       setSelectedMessage(null);
       setSelectedKey(null);
     }
+    setCheckedKeys((prev) => {
+      const next = new Set<string>();
+      for (const k of prev) {
+        if (!k.startsWith(`${slotId}:`)) next.add(k);
+      }
+      return next;
+    });
     if (scopeView === slotId) {
       setScopeView('UNIFIED');
     }
@@ -617,6 +643,235 @@ export default function App() {
     }
   };
 
+  const clearSelection = useCallback(() => {
+    setCheckedKeys(new Set());
+    lastAnchorKeyRef.current = null;
+    setBulkError(null);
+  }, []);
+
+  const handleToggleCheck = useCallback(
+    (msg: MailSummary, shiftKey: boolean) => {
+      const targetKey = getMessageKey(msg);
+      const anchorKey = lastAnchorKeyRef.current;
+
+      setCheckedKeys((prev) => {
+        const next = new Set(prev);
+
+        if (shiftKey && anchorKey) {
+          const anchorIdx = messages.findIndex((m) => getMessageKey(m) === anchorKey);
+          const targetIdx = messages.findIndex((m) => getMessageKey(m) === targetKey);
+          if (anchorIdx !== -1 && targetIdx !== -1) {
+            const start = Math.min(anchorIdx, targetIdx);
+            const end = Math.max(anchorIdx, targetIdx);
+            const shouldSelect = !prev.has(targetKey);
+            for (let i = start; i <= end; i++) {
+              const k = getMessageKey(messages[i]);
+              if (shouldSelect) next.add(k);
+              else next.delete(k);
+            }
+            return next;
+          }
+        }
+
+        if (next.has(targetKey)) next.delete(targetKey);
+        else next.add(targetKey);
+        return next;
+      });
+
+      lastAnchorKeyRef.current = targetKey;
+    },
+    [messages]
+  );
+
+  const handleToggleSelectAll = useCallback(() => {
+    setBulkError(null);
+    setCheckedKeys((prev) => {
+      if (messages.length === 0) return new Set();
+      const allSelected = messages.every((m) => prev.has(getMessageKey(m)));
+      if (allSelected) {
+        lastAnchorKeyRef.current = null;
+        return new Set();
+      }
+      const next = new Set<string>();
+      for (const m of messages) {
+        next.add(getMessageKey(m));
+      }
+      lastAnchorKeyRef.current = getMessageKey(messages[0]);
+      return next;
+    });
+  }, [messages]);
+
+  const executeBulkAction = useCallback(
+    async (action: BulkMailAction, items: MailSummary[]) => {
+      if (items.length === 0) return;
+
+      // Group message IDs by accountSlotId so batchModify executes per account.
+      const byAccount = new Map<AccountSlotId, MailSummary[]>();
+      for (const item of items) {
+        const bucket = byAccount.get(item.accountSlotId) || [];
+        bucket.push(item);
+        byAccount.set(item.accountSlotId, bucket);
+      }
+
+      setBulkBusy(true);
+      setBulkError(null);
+
+      const succeededKeySet = new Set<string>();
+      const failedKeySet = new Set<string>();
+      const errorParts: string[] = [];
+
+      try {
+        await Promise.all(
+          Array.from(byAccount.entries()).map(async ([slotId, slotItems]) => {
+            const account = accounts.find((a) => a.slotId === slotId);
+            const emailLabel = account?.email || `Cuenta ${slotId}`;
+            const token = getInMemoryToken(slotId);
+
+            if (!token) {
+              markAccountExpired(slotId);
+              for (const it of slotItems) failedKeySet.add(getMessageKey(it));
+              errorParts.push(`${emailLabel}: sesión vencida (${slotItems.length}).`);
+              return;
+            }
+
+            const result = await provider.batchAction(
+              token,
+              slotItems.map((it) => it.id),
+              action
+            );
+
+            for (const id of result.succeededIds) {
+              succeededKeySet.add(`${slotId}:${id}`);
+            }
+            for (const id of result.failedIds) {
+              failedKeySet.add(`${slotId}:${id}`);
+            }
+            if (result.isAuthError) {
+              markAccountExpired(slotId);
+            }
+            if (result.failedIds.length > 0 && result.errorMessage) {
+              errorParts.push(`${emailLabel}: ${result.errorMessage}`);
+            }
+          })
+        );
+
+        // Apply UI updates strictly to succeeded items.
+        if (succeededKeySet.size > 0) {
+          if (action === 'trash') {
+            setMessages((prev) => prev.filter((m) => !succeededKeySet.has(getMessageKey(m))));
+            if (selectedKey && succeededKeySet.has(selectedKey)) {
+              setSelectedMessage(null);
+              setSelectedKey(null);
+            }
+          } else if (action === 'archive') {
+            if (folder === 'INBOX') {
+              setMessages((prev) => prev.filter((m) => !succeededKeySet.has(getMessageKey(m))));
+              if (selectedKey && succeededKeySet.has(selectedKey)) {
+                setSelectedMessage(null);
+                setSelectedKey(null);
+              }
+            } else {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  succeededKeySet.has(getMessageKey(m)) ? { ...m, isInInbox: false } : m
+                )
+              );
+              if (selectedKey && succeededKeySet.has(selectedKey)) {
+                setSelectedMessage((prev) => (prev ? { ...prev, isInInbox: false } : null));
+              }
+            }
+          } else if (action === 'restore') {
+            if (folder === 'TRASH') {
+              setMessages((prev) => prev.filter((m) => !succeededKeySet.has(getMessageKey(m))));
+              if (selectedKey && succeededKeySet.has(selectedKey)) {
+                setSelectedMessage(null);
+                setSelectedKey(null);
+              }
+            } else {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  succeededKeySet.has(getMessageKey(m)) ? { ...m, isInTrash: false } : m
+                )
+              );
+              if (selectedKey && succeededKeySet.has(selectedKey)) {
+                setSelectedMessage((prev) => (prev ? { ...prev, isInTrash: false } : null));
+              }
+            }
+          } else if (action === 'markRead' || action === 'markUnread') {
+            const nextUnread = action === 'markUnread';
+            setMessages((prev) =>
+              prev.map((m) =>
+                succeededKeySet.has(getMessageKey(m)) ? { ...m, isUnread: nextUnread } : m
+              )
+            );
+            if (selectedKey && succeededKeySet.has(selectedKey)) {
+              setSelectedMessage((prev) => (prev ? { ...prev, isUnread: nextUnread } : null));
+            }
+          }
+        }
+
+        const okCount = succeededKeySet.size;
+        const failCount = failedKeySet.size;
+
+        const actionDoneLabel: Record<BulkMailAction, [string, string]> = {
+          archive: ['archivado', 'archivados'],
+          trash: ['movido a papelera', 'movidos a papelera'],
+          restore: ['restaurado', 'restaurados'],
+          markRead: ['marcado como leído', 'marcados como leídos'],
+          markUnread: ['marcado como no leído', 'marcados como no leídos'],
+        };
+        const [singular, plural] = actionDoneLabel[action];
+
+        if (failCount === 0) {
+          setCheckedKeys(new Set());
+          lastAnchorKeyRef.current = null;
+          notify(`${okCount} ${okCount === 1 ? singular : plural}.`);
+        } else {
+          // Keep only failed items checked so the user can retry easily.
+          setCheckedKeys(failedKeySet);
+          const failText = failCount === 1 ? '1 falló' : `${failCount} fallaron`;
+          const summary =
+            okCount > 0
+              ? `${okCount} ${okCount === 1 ? singular : plural} · ${failText}.`
+              : `No se pudo completar la acción (${failText}).`;
+          const detail = errorParts.length > 0 ? ` ${errorParts.join(' ')}` : '';
+          setBulkError(`${summary}${detail}`);
+          notify(summary);
+        }
+      } finally {
+        setBulkBusy(false);
+        setPendingBulkTrash(null);
+      }
+    },
+    [accounts, folder, markAccountExpired, notify, provider, selectedKey]
+  );
+
+  const handleRequestBulkAction = useCallback(
+    (action: BulkMailAction) => {
+      const selectedItems = messages.filter((m) => checkedKeys.has(getMessageKey(m)));
+      if (selectedItems.length === 0) return;
+
+      if (action === 'trash') {
+        setPendingBulkTrash(selectedItems);
+        return;
+      }
+
+      void executeBulkAction(action, selectedItems);
+    },
+    [checkedKeys, executeBulkAction, messages]
+  );
+
+  const bulkTrashBreakdown = useMemo(() => {
+    if (!pendingBulkTrash || pendingBulkTrash.length === 0) return null;
+    const counts = new Map<AccountSlotId, { email: string; count: number }>();
+    for (const item of pendingBulkTrash) {
+      const existing = counts.get(item.accountSlotId);
+      if (existing) existing.count += 1;
+      else counts.set(item.accountSlotId, { email: item.accountEmail, count: 1 });
+    }
+    return Array.from(counts.values());
+  }, [pendingBulkTrash]);
+
   const hasMore = activeTargetAccounts.some((acc) => Boolean(pageTokens[acc.slotId]));
 
   const navigateMail = (nextScope: ScopeView, nextFolder: MailFolder) => {
@@ -647,7 +902,7 @@ export default function App() {
   const showOnboarding = accounts.length === 0 && activeSection === 'MAIL';
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#F7F8FA] dark:bg-[#0B1120]">
+    <div className="flex h-full flex-col bg-[var(--bg-sidebar)]">
       {/* Brand */}
       <div className="flex h-14 shrink-0 items-center justify-between px-4">
         <button
@@ -655,10 +910,10 @@ export default function App() {
           onClick={() => navigateMail('UNIFIED', 'INBOX')}
           className="flex items-center gap-2.5 text-left"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-700 text-xs font-bold text-white dark:bg-blue-600">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--btn-primary-bg)] text-xs font-bold text-[var(--btn-primary-text)]">
             MC
           </span>
-          <span className="font-display text-base font-semibold tracking-tight text-slate-900 whitespace-nowrap dark:text-slate-100">
+          <span className="font-display text-base font-semibold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
             Mi Correo
           </span>
         </button>
@@ -666,7 +921,7 @@ export default function App() {
           type="button"
           onClick={() => setMobileDrawerOpen(false)}
           aria-label="Cerrar menú"
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 lg:hidden dark:text-slate-400 dark:hover:bg-slate-800"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] lg:hidden"
         >
           <X className="h-4 w-4" />
         </button>
@@ -677,7 +932,7 @@ export default function App() {
         <button
           type="button"
           onClick={openCompose}
-          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 whitespace-nowrap dark:bg-blue-600 dark:hover:bg-blue-500"
+          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-medium text-[var(--btn-primary-text)] shadow-xs transition-colors hover:bg-[var(--btn-primary-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] whitespace-nowrap"
         >
           <PenSquare className="h-4 w-4 shrink-0" />
           <span>Redactar</span>
@@ -688,7 +943,7 @@ export default function App() {
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2" aria-label="Navegación principal">
         {/* Accounts / Inboxes */}
         <div>
-          <p className="px-2.5 pb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="px-2.5 pb-1.5 text-xs font-medium text-[var(--text-muted)]">
             Bandejas
           </p>
           <ul className="space-y-0.5">
@@ -698,8 +953,8 @@ export default function App() {
                 onClick={() => navigateMail('UNIFIED', 'INBOX')}
                 className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
                   activeSection === 'MAIL' && scopeView === 'UNIFIED' && folder === 'INBOX'
-                    ? 'bg-slate-200/80 text-slate-950 dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-700 hover:bg-slate-200/50 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                    ? 'bg-[var(--bg-active)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Layers className="h-4 w-4 shrink-0" />
@@ -722,15 +977,17 @@ export default function App() {
                     }}
                     className={`flex min-h-[38px] w-full items-center justify-between gap-2 rounded-lg px-2.5 text-sm transition-colors ${
                       isSelected
-                        ? 'bg-slate-200/80 font-medium text-slate-950 dark:bg-slate-800 dark:text-white'
-                        : 'text-slate-700 hover:bg-slate-200/50 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                        ? 'bg-[var(--bg-active)] font-medium text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span
-                        className={`h-2 w-2 shrink-0 rounded-full ${
-                          slotId === 2 ? 'bg-teal-600 dark:bg-teal-400' : 'bg-blue-600 dark:bg-blue-400'
-                        }`}
+                        className="h-2 w-2 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor:
+                            slotId === 2 ? 'var(--account-2-dot)' : 'var(--account-1-dot)',
+                        }}
                         aria-hidden="true"
                       />
                       <span className="truncate">
@@ -746,7 +1003,7 @@ export default function App() {
 
         {/* Folders */}
         <div>
-          <p className="px-2.5 pb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="px-2.5 pb-1.5 text-xs font-medium text-[var(--text-muted)]">
             Carpetas
           </p>
           <ul className="space-y-0.5">
@@ -766,8 +1023,8 @@ export default function App() {
                     onClick={() => navigateMail(scopeView, id)}
                     className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors whitespace-nowrap ${
                       isSelected
-                        ? 'bg-slate-200/80 font-medium text-slate-950 dark:bg-slate-800 dark:text-white'
-                        : 'text-slate-700 hover:bg-slate-200/50 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                        ? 'bg-[var(--bg-active)] font-medium text-[var(--text-primary)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" />
@@ -781,7 +1038,7 @@ export default function App() {
 
         {/* Management */}
         <div>
-          <p className="px-2.5 pb-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+          <p className="px-2.5 pb-1.5 text-xs font-medium text-[var(--text-muted)]">
             Gestión
           </p>
           <ul className="space-y-0.5">
@@ -794,8 +1051,8 @@ export default function App() {
                 }}
                 className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors whitespace-nowrap ${
                   activeSection === 'BLOCKED'
-                    ? 'bg-slate-200/80 font-medium text-slate-950 dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-700 hover:bg-slate-200/50 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                    ? 'bg-[var(--bg-active)] font-medium text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Ban className="h-4 w-4 shrink-0" />
@@ -811,8 +1068,8 @@ export default function App() {
                 }}
                 className={`flex min-h-[38px] w-full items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors whitespace-nowrap ${
                   activeSection === 'SETTINGS'
-                    ? 'bg-slate-200/80 font-medium text-slate-950 dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-700 hover:bg-slate-200/50 dark:text-slate-300 dark:hover:bg-slate-800/60'
+                    ? 'bg-[var(--bg-active)] font-medium text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
                 }`}
               >
                 <Settings className="h-4 w-4 shrink-0" />
@@ -824,12 +1081,12 @@ export default function App() {
       </nav>
 
       {/* Footer actions */}
-      <div className="shrink-0 space-y-2 border-t border-slate-200 p-3 dark:border-slate-800">
+      <div className="shrink-0 space-y-2 border-t border-[var(--border-subtle)] p-3">
         <PWAInstallButton compact />
         <button
           type="button"
           onClick={toggleTheme}
-          className="inline-flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200/60 whitespace-nowrap dark:text-slate-300 dark:hover:bg-slate-800/70"
+          className="inline-flex min-h-[40px] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] whitespace-nowrap"
         >
           {isDark ? <Sun className="h-4 w-4 shrink-0" /> : <Moon className="h-4 w-4 shrink-0" />}
           <span>{isDark ? 'Tema claro' : 'Tema oscuro'}</span>
@@ -839,9 +1096,9 @@ export default function App() {
   );
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[#F7F8FA] text-slate-900 lg:flex-row dark:bg-[#0B1120] dark:text-slate-100">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden h-full w-64 shrink-0 border-r border-slate-200 lg:block dark:border-slate-800">
+      <aside className="hidden h-full w-64 shrink-0 border-r border-[var(--border-subtle)] lg:block">
         {sidebarContent}
       </aside>
 
@@ -849,26 +1106,26 @@ export default function App() {
       {mobileDrawerOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#232d26]/60 backdrop-blur-xs"
             onClick={() => setMobileDrawerOpen(false)}
           />
-          <aside className="relative z-10 h-full w-72 max-w-[85vw] border-r border-slate-200 shadow-xl dark:border-slate-800">
+          <aside className="relative z-10 h-full w-72 max-w-[85vw] border-r border-[var(--border-subtle)] shadow-xl">
             {sidebarContent}
           </aside>
         </div>
       )}
 
       {/* Mobile Compact Top Header (52px) */}
-      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-slate-200 bg-white px-3 lg:hidden dark:border-slate-800 dark:bg-slate-900">
+      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileDrawerOpen(true)}
           aria-label="Abrir menú"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <span className="truncate font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+        <span className="truncate font-display text-base font-semibold text-[var(--text-primary)]">
           {activeSection === 'BLOCKED'
             ? 'Bloqueados'
             : activeSection === 'SETTINGS'
@@ -879,7 +1136,7 @@ export default function App() {
           type="button"
           onClick={openCompose}
           aria-label="Redactar correo"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[var(--accent-strong)] hover:bg-[var(--bg-hover)]"
         >
           <PenSquare className="h-5 w-5" />
         </button>
@@ -913,14 +1170,14 @@ export default function App() {
           />
         ) : showOnboarding ? (
           <div className="flex h-full flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-12 text-center">
-            <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-blue-700 font-display text-base font-bold text-white dark:bg-blue-600">
+            <div className="w-full max-w-lg rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 shadow-xs">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--btn-primary-bg)] font-display text-base font-bold text-[var(--btn-primary-text)]">
                 MC
               </div>
-              <h1 className="mt-5 font-display text-2xl font-semibold tracking-tight text-slate-900 [text-wrap:balance] dark:text-slate-50">
+              <h1 className="mt-5 font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)] [text-wrap:balance]">
                 Tu correo de Gmail, dos cuentas en un solo lugar
               </h1>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                 Mi Correo se conecta directamente desde tu navegador a la API real de Gmail sin servidor intermedio. Los tokens permanecen solo en memoria y los correos se muestran aislados y sin scripts.
               </p>
 
@@ -928,7 +1185,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveSection('SETTINGS')}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-800 sm:w-auto whitespace-nowrap dark:bg-blue-600 dark:hover:bg-blue-500"
+                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[var(--btn-primary-bg)] px-5 py-2.5 text-sm font-medium text-[var(--btn-primary-text)] transition-colors hover:bg-[var(--btn-primary-hover)] sm:w-auto whitespace-nowrap"
                 >
                   <Settings className="h-4 w-4" />
                   <span>Configurar y conectar cuentas</span>
@@ -936,7 +1193,7 @@ export default function App() {
                 <PWAInstallButton />
               </div>
 
-              <p className="mt-6 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-6 text-xs text-[var(--text-muted)]">
                 1. Copia el origen en Ajustes · 2. Pega tu OAuth Client ID · 3. Conecta hasta dos cuentas con Google.
               </p>
             </div>
@@ -955,10 +1212,18 @@ export default function App() {
                 accounts={accounts}
                 messages={messages}
                 selectedKey={selectedKey}
+                checkedKeys={checkedKeys}
+                onToggleCheck={handleToggleCheck}
+                onToggleSelectAll={handleToggleSelectAll}
+                onClearSelection={clearSelection}
+                onBulkAction={handleRequestBulkAction}
+                bulkBusy={bulkBusy}
+                bulkError={bulkError}
                 searchQuery={searchQuery}
                 onSearchSubmit={(q) => {
                   setSelectedMessage(null);
                   setSelectedKey(null);
+                  clearSelection();
                   setSearchQuery(q);
                 }}
                 onSelectMessage={handleSelectMessage}
@@ -1012,15 +1277,15 @@ export default function App() {
       {/* Mobile Compact Bottom Tab Bar (58px -> combined with 52px header = 110px <= 15% on mobile) */}
       <nav
         aria-label="Navegación inferior"
-        className="grid h-[58px] shrink-0 grid-cols-3 border-t border-slate-200 bg-white pb-safe lg:hidden dark:border-slate-800 dark:bg-slate-900"
+        className="grid h-[58px] shrink-0 grid-cols-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-safe lg:hidden"
       >
         <button
           type="button"
           onClick={() => setActiveSection('MAIL')}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
             activeSection === 'MAIL'
-              ? 'text-blue-700 dark:text-blue-400'
-              : 'text-slate-500 dark:text-slate-400'
+              ? 'text-[var(--text-primary)] font-semibold'
+              : 'text-[var(--text-muted)]'
           }`}
         >
           <Inbox className="h-5 w-5" />
@@ -1031,8 +1296,8 @@ export default function App() {
           onClick={() => setActiveSection('BLOCKED')}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
             activeSection === 'BLOCKED'
-              ? 'text-blue-700 dark:text-blue-400'
-              : 'text-slate-500 dark:text-slate-400'
+              ? 'text-[var(--text-primary)] font-semibold'
+              : 'text-[var(--text-muted)]'
           }`}
         >
           <Ban className="h-5 w-5" />
@@ -1043,8 +1308,8 @@ export default function App() {
           onClick={() => setActiveSection('SETTINGS')}
           className={`flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
             activeSection === 'SETTINGS'
-              ? 'text-blue-700 dark:text-blue-400'
-              : 'text-slate-500 dark:text-slate-400'
+              ? 'text-[var(--text-primary)] font-semibold'
+              : 'text-[var(--text-muted)]'
           }`}
         >
           <Settings className="h-5 w-5" />
@@ -1061,7 +1326,7 @@ export default function App() {
         onSend={handleSendMail}
       />
 
-      {/* Confirm Move to Trash */}
+      {/* Confirm Move to Trash (single message) */}
       <ConfirmDialog
         open={Boolean(pendingTrash)}
         title="Mover a papelera"
@@ -1079,6 +1344,55 @@ export default function App() {
         busy={actionBusy}
         onConfirm={handleConfirmTrash}
         onCancel={() => setPendingTrash(null)}
+      />
+
+      {/* Confirm Move to Trash (bulk selection — single confirmation with exact count) */}
+      <ConfirmDialog
+        open={Boolean(pendingBulkTrash && pendingBulkTrash.length > 0)}
+        title={
+          pendingBulkTrash?.length === 1
+            ? 'Mover 1 correo a papelera'
+            : `Mover ${pendingBulkTrash?.length ?? 0} correos a papelera`
+        }
+        description={
+          pendingBulkTrash && bulkTrashBreakdown && (
+            <>
+              {pendingBulkTrash.length === 1 ? (
+                <>
+                  ¿Mover <strong>1 correo seleccionado</strong> a la papelera de{' '}
+                  <strong>{bulkTrashBreakdown[0].email}</strong>?
+                </>
+              ) : bulkTrashBreakdown.length === 1 ? (
+                <>
+                  ¿Mover <strong>{pendingBulkTrash.length} correos seleccionados</strong> a la papelera de{' '}
+                  <strong>{bulkTrashBreakdown[0].email}</strong>?
+                </>
+              ) : (
+                <>
+                  ¿Mover <strong>{pendingBulkTrash.length} correos seleccionados</strong> a la papelera (
+                  {bulkTrashBreakdown
+                    .map((entry) => `${entry.count} en ${entry.email}`)
+                    .join(' y ')}
+                  )?
+                </>
+              )}{' '}
+              No se borrarán permanentemente.
+            </>
+          )
+        }
+        confirmLabel={
+          pendingBulkTrash?.length === 1
+            ? 'Mover 1 correo'
+            : `Mover ${pendingBulkTrash?.length ?? 0} correos`
+        }
+        variant="danger"
+        busy={bulkBusy}
+        onConfirm={() => {
+          if (pendingBulkTrash) {
+            void executeBulkAction('trash', pendingBulkTrash);
+          }
+        }}
+        onCancel={() => setPendingBulkTrash(null)}
       />
 
       {/* Confirm Block Sender (1 or both accounts) */}
@@ -1102,39 +1416,39 @@ export default function App() {
       >
         {pendingBlock && accounts.length > 1 && (
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-slate-700 dark:text-slate-300">
+            <legend className="text-xs font-medium text-[var(--text-primary)]">
               Aplicar filtro en:
             </legend>
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--border-strong)] p-3 text-sm">
               <input
                 type="radio"
                 name="block-scope"
                 checked={pendingBlock.scope === 'SINGLE'}
                 onChange={() => setPendingBlock({ ...pendingBlock, scope: 'SINGLE' })}
-                className="mt-0.5 accent-blue-700"
+                className="mt-0.5 accent-[var(--btn-primary-bg)]"
               />
               <span>
-                <strong className="block text-slate-900 dark:text-slate-100">
+                <strong className="block text-[var(--text-primary)]">
                   Solo esta cuenta (Cuenta {pendingBlock.message.accountSlotId})
                 </strong>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {pendingBlock.message.accountEmail}
                 </span>
               </span>
             </label>
-            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700">
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-[var(--border-strong)] p-3 text-sm">
               <input
                 type="radio"
                 name="block-scope"
                 checked={pendingBlock.scope === 'BOTH'}
                 onChange={() => setPendingBlock({ ...pendingBlock, scope: 'BOTH' })}
-                className="mt-0.5 accent-blue-700"
+                className="mt-0.5 accent-[var(--btn-primary-bg)]"
               />
               <span>
-                <strong className="block text-slate-900 dark:text-slate-100">
+                <strong className="block text-[var(--text-primary)]">
                   Las dos cuentas conectadas
                 </strong>
-                <span className="text-xs text-slate-500 dark:text-slate-400">
+                <span className="text-xs text-[var(--text-secondary)]">
                   {accounts.map((a) => a.email).join(' y ')}
                 </span>
               </span>
@@ -1147,7 +1461,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg lg:bottom-6 dark:border-slate-300 dark:bg-slate-100 dark:text-slate-900"
+          className="fixed bottom-20 left-1/2 z-50 -translate-x-1/2 rounded-lg border border-[var(--border-strong)] bg-[var(--btn-primary-bg)] px-4 py-2.5 text-xs font-medium text-[var(--btn-primary-text)] shadow-lg lg:bottom-6"
         >
           {toast}
         </div>

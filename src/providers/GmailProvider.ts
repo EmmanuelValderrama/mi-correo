@@ -1,5 +1,7 @@
 import type {
   BlockedSenderRule,
+  BulkActionResult,
+  BulkMailAction,
   EmailAddress,
   ListMessagesParams,
   ListMessagesResult,
@@ -485,6 +487,72 @@ export class GmailProvider implements MailProvider {
           : { addLabelIds: ['UNREAD'] }
       ),
     });
+  }
+
+  async batchAction(
+    accessToken: string,
+    messageIds: string[],
+    action: BulkMailAction
+  ): Promise<BulkActionResult> {
+    const uniqueIds = Array.from(new Set(messageIds.filter(Boolean)));
+    if (uniqueIds.length === 0) {
+      return { succeededIds: [], failedIds: [] };
+    }
+
+    const labelPayload: { addLabelIds?: string[]; removeLabelIds?: string[] } =
+      action === 'archive'
+        ? { removeLabelIds: ['INBOX'] }
+        : action === 'trash'
+          ? { addLabelIds: ['TRASH'], removeLabelIds: ['INBOX'] }
+          : action === 'restore'
+            ? { removeLabelIds: ['TRASH'] }
+            : action === 'markRead'
+              ? { removeLabelIds: ['UNREAD'] }
+              : { addLabelIds: ['UNREAD'] };
+
+    // Gmail API batchModify accepts up to 1,000 IDs per request.
+    const BATCH_LIMIT = 1000;
+    const succeededIds: string[] = [];
+    const failedIds: string[] = [];
+    let errorMessage: string | undefined;
+    let isAuthError = false;
+
+    for (let i = 0; i < uniqueIds.length; i += BATCH_LIMIT) {
+      const chunk = uniqueIds.slice(i, i + BATCH_LIMIT);
+      if (isAuthError) {
+        failedIds.push(...chunk);
+        continue;
+      }
+
+      try {
+        await gmailFetch(accessToken, '/messages/batchModify', {
+          method: 'POST',
+          body: JSON.stringify({
+            ids: chunk,
+            ...labelPayload,
+          }),
+        });
+        succeededIds.push(...chunk);
+      } catch (err) {
+        const authErr =
+          typeof err === 'object' &&
+          err !== null &&
+          'isAuthError' in err &&
+          Boolean((err as MailAuthError).isAuthError);
+        if (authErr) isAuthError = true;
+        errorMessage =
+          errorMessage ||
+          (err instanceof Error ? err.message : 'Error al ejecutar la acción en lote.');
+        failedIds.push(...chunk);
+      }
+    }
+
+    return {
+      succeededIds,
+      failedIds,
+      ...(errorMessage ? { errorMessage } : {}),
+      ...(isAuthError ? { isAuthError: true } : {}),
+    };
   }
 
   async listBlockedSenders(

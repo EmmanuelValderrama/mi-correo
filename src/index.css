@@ -9,10 +9,103 @@
 
 :root {
   color-scheme: light;
+
+  /* Paleta base */
+  --dark-slate-grey: #36453b;
+  --dim-grey: #596869;
+  --ebony: #515751;
+  --ivory: #f5f9e9;
+  --dry-sage: #c2c1a5;
+
+  /* Tema claro: fondo ivory, superficies y barra lateral dry-sage suave, texto dark-slate-grey */
+  --bg-canvas: var(--ivory);
+  --bg-sidebar: color-mix(in srgb, var(--dry-sage) 28%, var(--ivory) 72%);
+  --bg-surface: color-mix(in srgb, var(--dry-sage) 16%, var(--ivory) 84%);
+  --bg-surface-elevated: #fafcf2;
+  --bg-surface-muted: color-mix(in srgb, var(--dry-sage) 34%, var(--ivory) 66%);
+  --bg-hover: color-mix(in srgb, var(--dry-sage) 38%, var(--ivory) 62%);
+  --bg-active: color-mix(in srgb, var(--dry-sage) 55%, var(--ivory) 45%);
+  --bg-selected: color-mix(in srgb, var(--dry-sage) 48%, var(--ivory) 52%);
+  --bg-input: #fafcf2;
+
+  --border-subtle: color-mix(in srgb, var(--dry-sage) 75%, var(--ivory) 25%);
+  --border-strong: color-mix(in srgb, var(--dim-grey) 48%, var(--dry-sage) 52%);
+
+  --text-primary: var(--dark-slate-grey);
+  --text-secondary: var(--ebony);
+  --text-muted: var(--dim-grey);
+
+  --accent: var(--dim-grey);
+  --accent-strong: var(--dark-slate-grey);
+  --focus-ring: var(--dim-grey);
+
+  /* Botones primarios claro: fondo dark-slate-grey, texto ivory */
+  --btn-primary-bg: var(--dark-slate-grey);
+  --btn-primary-hover: #2c3930;
+  --btn-primary-text: var(--ivory);
+
+  /* Identidad de las dos cuentas (tonos de la paleta, contraste WCAG AA) */
+  --account-1-fg: var(--dark-slate-grey);
+  --account-1-dot: var(--dark-slate-grey);
+  --account-1-avatar-bg: color-mix(in srgb, var(--dark-slate-grey) 14%, var(--ivory) 86%);
+  --account-2-fg: var(--dim-grey);
+  --account-2-dot: var(--dim-grey);
+  --account-2-avatar-bg: color-mix(in srgb, var(--dim-grey) 18%, var(--ivory) 82%);
+
+  /* Estado no leído */
+  --unread-dot: var(--dark-slate-grey);
+
+  /* Semántica sutil (errores/advertencias/éxito en armonía) */
+  --banner-warn-bg: color-mix(in srgb, var(--dry-sage) 48%, var(--ivory) 52%);
+  --banner-warn-border: color-mix(in srgb, var(--ebony) 35%, var(--dry-sage) 65%);
+  --banner-warn-text: var(--dark-slate-grey);
 }
 
 .dark {
   color-scheme: dark;
+
+  /* Tema oscuro: fondo dark-slate-grey, superficies ebony, bordes dim-grey, texto ivory, acento dry-sage */
+  --bg-canvas: var(--dark-slate-grey);
+  --bg-sidebar: color-mix(in srgb, var(--dark-slate-grey) 82%, #1d2620 18%);
+  --bg-surface: var(--ebony);
+  --bg-surface-elevated: color-mix(in srgb, var(--ebony) 88%, var(--dark-slate-grey) 12%);
+  --bg-surface-muted: color-mix(in srgb, var(--ebony) 62%, var(--dark-slate-grey) 38%);
+  --bg-hover: color-mix(in srgb, var(--dim-grey) 42%, var(--ebony) 58%);
+  --bg-active: color-mix(in srgb, var(--dry-sage) 22%, var(--ebony) 78%);
+  --bg-selected: color-mix(in srgb, var(--dry-sage) 26%, var(--ebony) 74%);
+  --bg-input: color-mix(in srgb, var(--dark-slate-grey) 85%, #1d2620 15%);
+
+  --border-subtle: var(--dim-grey);
+  --border-strong: color-mix(in srgb, var(--dry-sage) 45%, var(--dim-grey) 55%);
+
+  --text-primary: var(--ivory);
+  /* Tinte claro de dry-sage para superar 4.5:1 sobre ebony (#515751) */
+  --text-secondary: color-mix(in srgb, var(--dry-sage) 68%, var(--ivory) 32%);
+  --text-muted: var(--dry-sage);
+
+  --accent: var(--dry-sage);
+  --accent-strong: var(--ivory);
+  --focus-ring: var(--dry-sage);
+
+  /* Botones primarios oscuro: fondo dry-sage, texto dark-slate-grey */
+  --btn-primary-bg: var(--dry-sage);
+  --btn-primary-hover: color-mix(in srgb, var(--dry-sage) 78%, var(--ivory) 22%);
+  --btn-primary-text: var(--dark-slate-grey);
+
+  /* Identidad de las dos cuentas (tonos de la paleta, contraste WCAG AA sobre ebony y dark-slate-grey) */
+  --account-1-fg: var(--dry-sage);
+  --account-1-dot: var(--dry-sage);
+  --account-1-avatar-bg: color-mix(in srgb, var(--dry-sage) 24%, var(--dark-slate-grey) 76%);
+  --account-2-fg: color-mix(in srgb, var(--dim-grey) 35%, var(--ivory) 65%);
+  --account-2-dot: color-mix(in srgb, var(--dim-grey) 40%, var(--ivory) 60%);
+  --account-2-avatar-bg: color-mix(in srgb, var(--dim-grey) 55%, var(--dark-slate-grey) 45%);
+
+  /* Estado no leído */
+  --unread-dot: var(--dry-sage);
+
+  --banner-warn-bg: color-mix(in srgb, var(--dark-slate-grey) 75%, var(--ebony) 25%);
+  --banner-warn-border: var(--dry-sage);
+  --banner-warn-text: var(--ivory);
 }
 
 html,
@@ -20,6 +113,8 @@ body,
 #root {
   height: 100%;
   font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
 h1,
@@ -37,7 +132,7 @@ h3,
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Subtle refined scrollbars */
+/* Scrollbars acordes a la paleta */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -48,12 +143,12 @@ h3,
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.35);
+  background-color: rgba(89, 104, 105, 0.45);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(100, 116, 139, 0.55);
+  background-color: rgba(194, 193, 165, 0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {

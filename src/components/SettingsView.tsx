@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  AlertCircle,
   Check,
   Copy,
   LogOut,
@@ -7,7 +8,6 @@ import {
   RefreshCw,
   Shield,
   Sun,
-  AlertCircle,
 } from 'lucide-react';
 import type { AccountSlotId, MailAccount } from '../providers';
 import { isLikelyGoogleClientId } from '../utils/formatters';
@@ -96,39 +96,39 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const slots: AccountSlotId[] = [1, 2];
 
   return (
-    <div className="h-full min-h-0 flex-1 overflow-y-auto bg-[#F7F8FA] dark:bg-[#0B1120]">
+    <div className="h-full min-h-0 flex-1 overflow-y-auto bg-[var(--bg-canvas)]">
       <div className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
-        <div className="border-b border-slate-200 pb-5 dark:border-slate-800">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
+        <div className="border-b border-[var(--border-subtle)] pb-5">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
             Ajustes
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Configura tu OAuth Client ID de Google Cloud, conecta tus dos cuentas de Gmail y personaliza la apariencia.
           </p>
         </div>
 
         <div className="mt-6 space-y-6">
           {/* Origin URL for Google Cloud Console */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+          <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
               1. Origen autorizado para Google Cloud
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Copia esta dirección exacta y agrégala en <strong>Orígenes de JavaScript autorizados</strong> dentro de tu credencial OAuth 2.0 (tipo Aplicación web) en Google Cloud Console.
             </p>
 
             <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
-              <code className="block flex-1 overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-800 select-all dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
+              <code className="block flex-1 overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)] select-all">
                 {currentOrigin}
               </code>
               <button
                 type="button"
                 onClick={handleCopyOrigin}
-                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border border-[var(--border-strong)] bg-transparent px-4 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] whitespace-nowrap"
               >
                 {copiedOrigin ? (
                   <>
-                    <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <Check className="h-4 w-4 text-[var(--accent-strong)]" />
                     <span>Copiado</span>
                   </>
                 ) : (
@@ -142,11 +142,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </section>
 
           {/* OAuth Client ID */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+          <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
               2. OAuth Client ID de Google
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
               El Client ID es un identificador público para aplicaciones de navegador. Asegúrate de habilitar la <strong>Gmail API</strong> en tu proyecto y agregar tus dos correos como usuarios de prueba si la pantalla de consentimiento está en modo prueba.
             </p>
 
@@ -154,7 +154,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               <div>
                 <label
                   htmlFor="oauth-client-id"
-                  className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+                  className="mb-1 block text-xs font-medium text-[var(--text-secondary)]"
                 >
                   Client ID
                 </label>
@@ -167,11 +167,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     placeholder="1234567890-abcdefg.apps.googleusercontent.com"
                     spellCheck={false}
                     autoComplete="off"
-                    className="min-h-[42px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
+                    className="min-h-[42px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
                   />
                   <button
                     type="submit"
-                    className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-800 whitespace-nowrap dark:bg-blue-600 dark:hover:bg-blue-500"
+                    className="inline-flex min-h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg bg-[var(--btn-primary-bg)] px-5 py-2 text-sm font-medium text-[var(--btn-primary-text)] transition-colors hover:bg-[var(--btn-primary-hover)] whitespace-nowrap"
                   >
                     {savedClientIdFlag ? (
                       <>
@@ -184,7 +184,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   </button>
                 </div>
                 {formatWarning && (
-                  <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-400">
+                  <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
                     El formato habitual termina en <span className="font-mono">.apps.googleusercontent.com</span>.
                   </p>
                 )}
@@ -193,22 +193,22 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </section>
 
           {/* Connected Accounts */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+          <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
               3. Cuentas de Gmail (máximo 2)
             </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Cada cuenta se autoriza por separado con el selector oficial de Google.
             </p>
 
             {authError && (
-              <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-xs text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+              <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-[#a1554d]/40 bg-[#8f3a32]/10 px-3.5 py-3 text-xs text-[#6f2721] dark:border-[#c97c74]/40 dark:bg-[#c97c74]/15 dark:text-[#f5c7c1]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{authError}</span>
               </div>
             )}
 
-            <div className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+            <div className="mt-4 divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)]">
               {slots.map((slotId) => {
                 const account = accounts.find((a) => a.slotId === slotId);
                 const isConnecting = connectingSlot === slotId;
@@ -222,25 +222,27 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-sm font-semibold ${
-                            isSlotTwo
-                              ? 'text-teal-700 dark:text-teal-400'
-                              : 'text-blue-700 dark:text-blue-400'
-                          }`}
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{
+                            backgroundColor: isSlotTwo
+                              ? 'var(--account-2-dot)'
+                              : 'var(--account-1-dot)',
+                          }}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className="text-sm font-semibold"
+                          style={{
+                            color: isSlotTwo ? 'var(--account-2-fg)' : 'var(--account-1-fg)',
+                          }}
                         >
                           Cuenta {slotId}
                         </span>
-                        {account ? (
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
-                            · {account.needsReconnect ? 'Sesión vencida' : 'Conectada'}
-                          </span>
-                        ) : (
-                          <span className="text-xs text-slate-500 dark:text-slate-400">
-                            · Sin conectar
-                          </span>
-                        )}
+                        <span className="text-xs text-[var(--text-secondary)]">
+                          · {account ? (account.needsReconnect ? 'Sesión vencida' : 'Conectada') : 'Sin conectar'}
+                        </span>
                       </div>
-                      <p className="mt-0.5 truncate text-sm text-slate-700 dark:text-slate-300">
+                      <p className="mt-0.5 truncate text-sm text-[var(--text-primary)]">
                         {account ? account.email : 'Usa el selector de Google para vincular esta cuenta'}
                       </p>
                     </div>
@@ -252,7 +254,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                             type="button"
                             onClick={() => onConnectAccount(slotId)}
                             disabled={!hasSavedClientId || isConnecting}
-                            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-transparent px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-50 whitespace-nowrap"
                           >
                             <RefreshCw className={`h-3.5 w-3.5 ${isConnecting ? 'animate-spin' : ''}`} />
                             <span>{account.needsReconnect ? 'Reconectar' : 'Cambiar'}</span>
@@ -260,7 +262,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setPendingDisconnect(account)}
-                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-xs font-medium text-red-700 transition-colors hover:bg-red-50 whitespace-nowrap dark:border-red-900/70 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/40"
+                            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#a1554d]/50 bg-transparent px-3.5 py-2 text-xs font-medium text-[#7e2f28] transition-colors hover:bg-[#8f3a32]/10 whitespace-nowrap dark:border-[#c97c74]/55 dark:text-[#f3c0ba] dark:hover:bg-[#c97c74]/15"
                           >
                             <LogOut className="h-3.5 w-3.5" />
                             <span>Desconectar</span>
@@ -271,7 +273,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                           type="button"
                           onClick={() => onConnectAccount(slotId)}
                           disabled={!hasSavedClientId || isConnecting}
-                          className="inline-flex min-h-[42px] items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 shadow-xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap dark:border-slate-600 dark:bg-slate-950 dark:text-slate-100 dark:hover:bg-slate-800"
+                          className="inline-flex min-h-[42px] items-center gap-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] shadow-xs transition-colors hover:bg-[var(--bg-hover)] disabled:cursor-not-allowed disabled:opacity-50 whitespace-nowrap"
                         >
                           <GoogleGlyph />
                           <span>{isConnecting ? 'Abriendo Google...' : 'Conectar con Google'}</span>
@@ -284,31 +286,31 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             </div>
 
             {!hasSavedClientId && (
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mt-3 text-xs text-[var(--text-secondary)]">
                 Guarda primero tu OAuth Client ID arriba para habilitar los botones de conexión.
               </p>
             )}
           </section>
 
           {/* Appearance & PWA */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
-            <h2 className="font-display text-base font-semibold text-slate-900 dark:text-slate-100">
+          <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
+            <h2 className="font-display text-base font-semibold text-[var(--text-primary)]">
               Apariencia e instalación
             </h2>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-slate-800 dark:text-slate-200">Tema de la interfaz</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Elige entre modo claro y oscuro.</p>
+                <p className="text-sm font-medium text-[var(--text-primary)]">Tema de la interfaz</p>
+                <p className="text-xs text-[var(--text-secondary)]">Elige entre modo claro y oscuro.</p>
               </div>
-              <div className="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+              <div className="flex items-center gap-1 rounded-lg bg-[var(--bg-surface-muted)] p-1">
                 <button
                   type="button"
                   onClick={() => onSetTheme('light')}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                     !isDark
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Sun className="h-3.5 w-3.5" />
@@ -319,8 +321,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                   onClick={() => onSetTheme('dark')}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                     isDark
-                      ? 'bg-slate-950 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <Moon className="h-3.5 w-3.5" />
@@ -329,17 +331,17 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
               </div>
             </div>
 
-            <div className="mt-4 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
               <PWAInstallButton />
             </div>
           </section>
 
           {/* Privacy & Permissions summary */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+          <section className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <Shield className="mt-0.5 h-5 w-5 shrink-0 text-blue-700 dark:text-blue-400" />
-              <div className="space-y-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                <h2 className="font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <Shield className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-strong)]" />
+              <div className="space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                <h2 className="font-display text-sm font-semibold text-[var(--text-primary)]">
                   Privacidad y seguridad
                 </h2>
                 <p>
@@ -347,8 +349,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 </p>
                 <p>
                   Nunca se piden contraseñas. Solo se solicitan los permisos{' '}
-                  <span className="font-mono text-slate-800 dark:text-slate-200">gmail.modify</span> y{' '}
-                  <span className="font-mono text-slate-800 dark:text-slate-200">gmail.settings.basic</span>{' '}
+                  <span className="font-mono text-[var(--text-primary)]">gmail.modify</span> y{' '}
+                  <span className="font-mono text-[var(--text-primary)]">gmail.settings.basic</span>{' '}
                   para leer, enviar, archivar, mover a papelera, marcar leídos/no leídos y administrar filtros de bloqueo.
                 </p>
                 <p>

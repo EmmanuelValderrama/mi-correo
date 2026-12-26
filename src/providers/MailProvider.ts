@@ -92,6 +92,20 @@ export interface MailAuthError extends Error {
   isAuthError: boolean;
 }
 
+export type BulkMailAction =
+  | 'archive'
+  | 'trash'
+  | 'restore'
+  | 'markRead'
+  | 'markUnread';
+
+export interface BulkActionResult {
+  succeededIds: string[];
+  failedIds: string[];
+  errorMessage?: string;
+  isAuthError?: boolean;
+}
+
 /**
  * Interfaz agnóstica al proveedor de correo.
  * Permite agregar otros proveedores (p. ej. Outlook o IMAP vía pasarela)
@@ -133,6 +147,12 @@ export interface MailProvider {
   untrashMessage(accessToken: string, messageId: string): Promise<void>;
 
   setReadState(accessToken: string, messageId: string, isRead: boolean): Promise<void>;
+
+  batchAction(
+    accessToken: string,
+    messageIds: string[],
+    action: BulkMailAction
+  ): Promise<BulkActionResult>;
 
   listBlockedSenders(
     account: Pick<MailAccount, 'slotId' | 'email'>,

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, Ban, RefreshCw, ShieldCheck, Trash2, Plus } from 'lucide-react';
+import { AlertCircle, Ban, Plus, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import type { AccountSlotId, BlockedSenderRule, MailAccount } from '../providers';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -85,14 +85,14 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
   };
 
   return (
-    <div className="h-full min-h-0 flex-1 overflow-y-auto bg-[#F7F8FA] dark:bg-[#0B1120]">
+    <div className="h-full min-h-0 flex-1 overflow-y-auto bg-[var(--bg-canvas)]">
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-8 sm:py-8">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-5 dark:border-slate-800">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-50">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
               Bloqueados
             </h1>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
               Filtros reales de Gmail que envían correos del remitente directo a la papelera y los quitan de Recibidos.
             </p>
           </div>
@@ -101,7 +101,7 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
               type="button"
               onClick={onRefresh}
               disabled={isLoading}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-60 whitespace-nowrap"
             >
               <RefreshCw className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
               <span>Actualizar lista</span>
@@ -110,18 +110,18 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
         </div>
 
         {accounts.length === 0 ? (
-          <div className="mt-8 rounded-xl border border-slate-200 bg-white p-8 text-center dark:border-slate-800 dark:bg-slate-900">
-            <Ban className="mx-auto h-9 w-9 text-slate-300 dark:text-slate-600" />
-            <h2 className="mt-3 text-base font-semibold text-slate-900 dark:text-slate-100">
+          <div className="mt-8 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-8 text-center">
+            <Ban className="mx-auto h-9 w-9 text-[var(--text-muted)]" />
+            <h2 className="mt-3 text-base font-semibold text-[var(--text-primary)]">
               Conecta una cuenta para ver tus filtros
             </h2>
-            <p className="mx-auto mt-1 max-w-md text-sm text-slate-500 dark:text-slate-400">
+            <p className="mx-auto mt-1 max-w-md text-sm text-[var(--text-secondary)]">
               Los bloqueos se almacenan directamente en los filtros de tu cuenta de Gmail usando el permiso de configuración básica.
             </p>
             <button
               type="button"
               onClick={onOpenSettings}
-              className="mt-5 min-h-[42px] rounded-lg bg-blue-700 px-5 py-2 text-sm font-medium text-white hover:bg-blue-800 dark:bg-blue-600 dark:hover:bg-blue-500"
+              className="mt-5 min-h-[42px] rounded-lg bg-[var(--btn-primary-bg)] px-5 py-2 text-sm font-medium text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)]"
             >
               Ir a Ajustes
             </button>
@@ -131,9 +131,9 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
             {/* Manual block form */}
             <form
               onSubmit={handlePrepareManualBlock}
-              className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+              className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
             >
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                 Bloquear una dirección manualmente
               </h2>
               <div className="mt-3 flex flex-col gap-2.5 sm:flex-row">
@@ -143,7 +143,7 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
                   onChange={(e) => setManualEmail(e.target.value)}
                   placeholder="remitente@ejemplo.com"
                   aria-label="Dirección de correo a bloquear"
-                  className="min-h-[42px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-500"
+                  className="min-h-[42px] flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--border-strong)] focus:outline-none"
                 />
                 {accounts.length > 1 && (
                   <select
@@ -156,7 +156,7 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
                       )
                     }
                     aria-label="Cuenta donde aplicar el bloqueo"
-                    className="min-h-[42px] rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    className="min-h-[42px] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 text-sm text-[var(--text-primary)] focus:border-[var(--border-strong)] focus:outline-none"
                   >
                     <option value="ALL">Las dos cuentas</option>
                     {accounts.map((acc) => (
@@ -168,19 +168,19 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
                 )}
                 <button
                   type="submit"
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700 whitespace-nowrap dark:bg-red-600 dark:hover:bg-red-500"
+                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-[#8f3a32] px-4 py-2 text-sm font-medium text-[#f5f9e9] transition-colors hover:bg-[#772e28] whitespace-nowrap dark:bg-[#c96f65] dark:text-[#231513] dark:hover:bg-[#d88278]"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Bloquear</span>
                 </button>
               </div>
               {manualError && (
-                <p className="mt-2 text-xs text-red-700 dark:text-red-400">{manualError}</p>
+                <p className="mt-2 text-xs text-[#7e2f28] dark:text-[#f3c0ba]">{manualError}</p>
               )}
             </form>
 
             {error && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200">
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#a1554d]/40 bg-[#8f3a32]/10 p-4 text-sm text-[#6f2721] dark:border-[#c97c74]/40 dark:bg-[#c97c74]/15 dark:text-[#f5c7c1]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -188,14 +188,14 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
 
             {/* Account filter tabs */}
             {accounts.length > 1 && (
-              <div className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-200/70 p-1 w-fit dark:bg-slate-800/80">
+              <div className="flex w-fit flex-wrap items-center gap-1 rounded-lg bg-[var(--bg-surface-muted)] p-1">
                 <button
                   type="button"
                   onClick={() => setAccountFilter('ALL')}
                   className={`min-h-[34px] rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                     accountFilter === 'ALL'
-                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                      ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-xs'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   Todas ({rules.length})
@@ -209,8 +209,8 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
                       onClick={() => setAccountFilter(acc.slotId)}
                       className={`min-h-[34px] rounded-md px-3 text-xs font-medium transition-colors whitespace-nowrap ${
                         accountFilter === acc.slotId
-                          ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100'
+                          ? 'bg-[var(--bg-surface-elevated)] text-[var(--text-primary)] shadow-xs'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       Cuenta {acc.slotId} ({count})
@@ -221,31 +221,31 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
             )}
 
             {/* Rules list */}
-            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
               {isLoading && visibleRules.length === 0 ? (
-                <div className="divide-y divide-slate-100 p-4 dark:divide-slate-800">
+                <div className="divide-y divide-[var(--border-subtle)] p-4">
                   {Array.from({ length: 4 }).map((_, i) => (
                     <div key={i} className="flex items-center justify-between py-3 animate-pulse">
                       <div className="space-y-1.5">
-                        <div className="h-4 w-56 rounded bg-slate-200 dark:bg-slate-800" />
-                        <div className="h-3 w-40 rounded bg-slate-100 dark:bg-slate-800/70" />
+                        <div className="h-4 w-56 rounded bg-[var(--bg-surface-muted)]" />
+                        <div className="h-3 w-40 rounded bg-[var(--bg-hover)]" />
                       </div>
-                      <div className="h-9 w-24 rounded bg-slate-200 dark:bg-slate-800" />
+                      <div className="h-9 w-24 rounded bg-[var(--bg-surface-muted)]" />
                     </div>
                   ))}
                 </div>
               ) : visibleRules.length === 0 ? (
                 <div className="px-6 py-12 text-center">
-                  <ShieldCheck className="mx-auto h-9 w-9 text-slate-300 dark:text-slate-600" />
-                  <p className="mt-3 text-sm font-medium text-slate-800 dark:text-slate-200">
+                  <ShieldCheck className="mx-auto h-9 w-9 text-[var(--text-muted)]" />
+                  <p className="mt-3 text-sm font-medium text-[var(--text-primary)]">
                     No hay remitentes bloqueados
                   </p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
                     Usa el botón «Bloquear remitente» al abrir un correo o agrégalo arriba.
                   </p>
                 </div>
               ) : (
-                <ul className="divide-y divide-slate-100 dark:divide-slate-800" role="list">
+                <ul className="divide-y divide-[var(--border-subtle)]" role="list">
                   {visibleRules.map((rule) => {
                     const isAccountTwo = rule.accountSlotId === 2;
                     return (
@@ -254,17 +254,25 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
                         className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
                       >
                         <div className="min-w-0">
-                          <p className="truncate font-mono text-sm font-medium text-slate-900 dark:text-slate-100">
+                          <p className="truncate font-mono text-sm font-medium text-[var(--text-primary)]">
                             {rule.senderPattern}
                           </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-500 dark:text-slate-400">
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-[var(--text-secondary)]">
                             <span
-                              className={
-                                isAccountTwo
-                                  ? 'font-medium text-teal-700 dark:text-teal-400'
-                                  : 'font-medium text-blue-700 dark:text-blue-400'
-                              }
+                              className="inline-flex items-center gap-1 font-medium"
+                              style={{
+                                color: isAccountTwo ? 'var(--account-2-fg)' : 'var(--account-1-fg)',
+                              }}
                             >
+                              <span
+                                className="h-1.5 w-1.5 rounded-full"
+                                style={{
+                                  backgroundColor: isAccountTwo
+                                    ? 'var(--account-2-dot)'
+                                    : 'var(--account-1-dot)',
+                                }}
+                                aria-hidden="true"
+                              />
                               Cuenta {rule.accountSlotId}
                             </span>
                             <span aria-hidden="true">·</span>
@@ -277,7 +285,7 @@ export const BlockedSendersView: React.FC<BlockedSendersViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setPendingUnblock(rule)}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-slate-300 hover:bg-slate-50 whitespace-nowrap dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-transparent px-3.5 py-1.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] whitespace-nowrap"
                         >
                           <Trash2 className="h-3.5 w-3.5 shrink-0" />
                           <span>Desbloquear</span>
